@@ -62,7 +62,7 @@ function paintFacets() {
   }
   const t = f.totals;
   if (t.mugs) {
-    $('#intro-counts').textContent = `${plural(t.mugs, 'mug')} from ${plural(f.brands.length, 'maker')}${t.collectors ? `, on ${plural(t.collectors, 'shared shelf', 'shared shelves')}` : ''}.`;
+    $('#intro-counts').textContent = `${plural(t.mugs, 'character mug')} from ${plural(f.brands.length, 'maker')}${t.collectors ? `, on ${plural(t.collectors, 'shared shelf', 'shared shelves')}` : ''}.`;
   }
 }
 
