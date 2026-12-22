@@ -75,6 +75,16 @@ function paintActive() {
   $('#activeFilters').innerHTML = chips.join('');
 }
 
+/** "Showing 24 of 167 mugs". The total is only known for the unfiltered catalogue. */
+function countLabel() {
+  const shown = view.cards.length;
+  if (!shown) return '';
+  if (view.done) return plural(shown, 'mug');
+  const filtered = Object.keys(view.filters).some((k) => k !== 'sort');
+  const total = filtered ? 0 : view.facets?.totals.mugs;
+  return total > shown ? `Showing ${shown} of ${plural(total, 'mug')}` : `Showing the first ${plural(shown, 'mug')}`;
+}
+
 function paintGrid() {
   const grid = $('#grid');
   grid.setAttribute('aria-busy', 'false');
@@ -85,8 +95,7 @@ function paintGrid() {
     grid.innerHTML = mugGrid(view.cards, { units: getUnits() });
   }
   $('#loadMore').hidden = view.done;
-  const label = view.cards.length ? `${plural(view.cards.length, 'mug')}${view.done ? '' : ' so far'}` : '';
-  $('#resultsLabel').textContent = label;
+  $('#resultsLabel').textContent = countLabel();
 }
 
 async function loadPage(session, reset) {
@@ -95,6 +104,7 @@ async function loadPage(session, reset) {
     view.cursor = null;
     view.done = false;
     view.cards = [];
+    $('#resultsLabel').textContent = 'Loading the mugs…';
     $('#grid').innerHTML = skeletons(8);
     $('#grid').setAttribute('aria-busy', 'true');
   }
@@ -112,6 +122,8 @@ async function loadPage(session, reset) {
     paintGrid();
   } catch (err) {
     console.error(err);
+    $('#resultsLabel').textContent = '';
+    $('#grid').setAttribute('aria-busy', 'false');
     $('#grid').innerHTML = '<div class="notice notice--warn" role="alert" style="grid-column:1/-1">Could not load the catalogue. Reload to try again.</div>';
   } finally {
     view.loading = false;
@@ -126,14 +138,19 @@ function paintUnits() {
 
 export async function start() {
   view.filters = readFilters();
+  // Typed while this page was still loading: the newest wish wins.
+  const typed = $('#q').value.trim();
+  if (typed) view.filters.q = typed;
   $('#q').value = view.filters.q || '';
   $('#sort').value = view.filters.sort || 'featured';
   paintUnits();
+  $('#resultsLabel').textContent = 'Loading the mugs…';
   $('#grid').innerHTML = skeletons(8);
 
   const session = await connect();
   if (!session.state.connected) {
     $('#grid').innerHTML = notConnected();
+    $('#resultsLabel').textContent = '';
     $('#grid').setAttribute('aria-busy', 'false');
     return;
   }
@@ -188,6 +205,7 @@ export async function start() {
     view.facets = facets;
     paintFacets();
     paintActive();
+    if (view.cards.length) $('#resultsLabel').textContent = countLabel();
   }).catch((err) => console.error(err));
   paintActive();
   await loadPage(session, true);
